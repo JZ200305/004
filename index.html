@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中铁十四局章丘基地智慧洗车平台</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" onerror="console.error('Chart.js 加载失败')"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>中铁十四局章丘基地智慧洗车平台</h1>
+            <p>代码为桥，数据为翼，物联网让冰冷的机械长出感知温暖的眼睛</p>
+        </div>
+        
+        <div class="content">
+            <!-- 隐藏的配置信息（JS需要读取） -->
+            <div class="config-section" style="display: none;">
+                <div class="form-group">
+                    <input type="text" id="productId" value="Ec6m2pR054">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="deviceName" value="XiChePingTai">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="accessKey" value="YavlU4d3fdmjzVH7mQ3PEUOBxV9DMzUBjVWBzVMH3+E=">
+                </div>
+                <div class="form-group">
+                    <input type="number" id="expiration" value="3600">
+                </div>
+            </div>
+
+            <!-- 标签页导航 -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('info', this)">📊 实时数据展示</button>
+                <button class="tab-btn" onclick="switchTab('set', this)">⚙️ 属性设置</button>
+                <a href="dashboard.html" class="tab-btn" style="text-decoration: none; display: inline-block;">🖥️ 智能中控大屏</a>
+            </div>
+
+            <!-- 信息展示标签页 -->
+            <div class="tab-content active" id="infoTab">
+                <div class="panel-header">
+                    <button class="help-btn-header" onclick="showInfoHelp()" title="查看说明">?</button>
+                    <button class="refresh-btn" onclick="queryDeviceProperty()" title="刷新数据">🔄</button>
+                </div>
+                
+                <!-- 设备状态信息 -->
+                <div class="device-status-section" id="deviceStatusSection">
+                    <div class="device-status-header">
+                        <div class="device-status-title">
+                            📱 设备状态
+                            <span id="deviceStatusBadge" class="status-badge">-</span>
+                        </div>
+                    </div>
+                    <div class="device-status-info">
+                        <div class="status-info-item">
+                            <div class="status-info-label">设备ID</div>
+                            <div class="status-info-value" id="deviceId">-</div>
+                        </div>
+                        <div class="status-info-item">
+                            <div class="status-info-label">设备名称</div>
+                            <div class="status-info-value" id="deviceNameDisplay">-</div>
+                        </div>
+                        <div class="status-info-item">
+                            <div class="status-info-label">设备状态</div>
+                            <div class="status-info-value" id="deviceStatusText">-</div>
+                        </div>
+                        <div class="status-info-item">
+                            <div class="status-info-label">最后在线时间</div>
+                            <div class="status-info-value" id="deviceLastTime">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 属性数据展示 -->
+                <div class="result-section" id="resultSection">
+                    <div id="resultContent">
+                        <!-- 第一行：电力信息和环境监测 -->
+                        <div class="data-row">
+                            <!-- 电力信息 -->
+                            <div class="data-group first-row compact-group">
+                                <h3 class="group-title">⚡ 电力信息</h3>
+                                <div class="data-card-grid compact-grid">
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">⚡</div>
+                                        <div class="card-content">
+                                            <div class="card-label">累计耗电量</div>
+                                            <div class="card-value" id="value_KWh">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">⚡</div>
+                                        <div class="card-content">
+                                            <div class="card-label">实时母线电流</div>
+                                            <div class="card-value" id="value_ADC_A">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- 每日耗电量折线图 -->
+                                <div class="chart-container compact-chart">
+                                    <h4 class="chart-title">📈 每日耗电量趋势（最近7天）</h4>
+                                    <canvas id="dailyPowerChart"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- 环境监测 -->
+                            <div class="data-group compact-group env-monitor-group">
+                                <h3 class="group-title">🌍 环境监测</h3>
+                                <div class="data-card-grid compact-grid">
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">🌡️</div>
+                                        <div class="card-content">
+                                            <div class="card-label">环境温度</div>
+                                            <div class="card-value" id="value_Temp">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">💧</div>
+                                        <div class="card-content">
+                                            <div class="card-label">环境湿度</div>
+                                            <div class="card-value" id="value_Hum">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- 水池水位和水池水温 -->
+                                <div class="data-card-grid compact-grid" style="margin-top: 15px;">
+                                    <!-- 水池水位饼图 -->
+                                    <div class="data-card data-card-chart compact-card">
+                                        <div class="card-content">
+                                            <div class="card-label">水池水位</div>
+                                            <canvas id="waterLevelChart"></canvas>
+                                            <div class="water-level-info" id="waterLevelInfo">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 水池水温温度计 -->
+                                    <div class="data-card compact-card data-card-thermometer">
+                                        <div class="card-content">
+                                            <div class="card-label">水池水温</div>
+                                            <canvas id="thermometerChart_ShuiWen"></canvas>
+                                            <div class="thermometer-value" id="thermometerValue_ShuiWen">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 控制柜信息 -->
+                        <div class="data-group control-cabinet-group">
+                            <h3 class="group-title">🔌 控制柜信息</h3>
+                            <div class="data-card-grid">
+                                <div class="data-card">
+                                    <div class="card-icon">🚧</div>
+                                    <div class="card-content">
+                                        <div class="card-label">道闸开关</div>
+                                        <div class="card-value" id="value_DZ_ON">-</div>
+                                    </div>
+                                </div>
+                                <div class="data-card">
+                                    <div class="card-icon">⏳</div>
+                                    <div class="card-content">
+                                        <div class="card-label">道闸开门延时</div>
+                                        <div class="card-value" id="value_DOT_Time">-</div>
+                                    </div>
+                                </div>
+                                <div class="data-card">
+                                    <div class="card-icon">🖐️</div>
+                                    <div class="card-content">
+                                        <div class="card-label">手自动状态</div>
+                                        <div class="card-value" id="value_AUTO_OFF">-</div>
+                                    </div>
+                                </div>
+                                <div class="data-card">
+                                    <div class="card-icon">🚰</div>
+                                    <div class="card-content">
+                                        <div class="card-label">加水电磁阀</div>
+                                        <div class="card-value" id="value_DCF">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 第二行：东泵数据和西泵数据 -->
+                        <div class="data-row">
+                            <!-- 东泵数据 -->
+                            <div class="data-group compact-group">
+                                <h3 class="group-title">🔧 东泵数据</h3>
+                                <div class="data-card-grid compact-grid">
+                                    <!-- 东泵变频器数据 -->
+                                    <div class="data-card data-card-lg compact-card">
+                                        <div class="card-icon">📊</div>
+                                        <div class="card-content">
+                                            <div class="card-label">东泵变频器数据</div>
+                                            <div class="card-value" id="value_Emerson_InverterTypeDef">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 东泵启停状态 -->
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">▶️</div>
+                                        <div class="card-content">
+                                            <div class="card-label">东泵启停状态</div>
+                                            <div class="card-value" id="value_ON_OFF1">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 东侧喷水压力 -->
+                                    <div class="data-card compact-card data-card-pressure">
+                                        <div class="card-content">
+                                            <div class="card-label">洗车平台东侧喷水压力</div>
+                                            <canvas id="pressureChart_Freq"></canvas>
+                                            <div class="pressure-value" id="pressureValue_Freq">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 东泵运行时间 -->
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">⏱️</div>
+                                        <div class="card-content">
+                                            <div class="card-label">东泵运行时间</div>
+                                            <div class="card-value" id="value_Run_Time">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 东泵变频器故障 -->
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">⚠️</div>
+                                        <div class="card-content">
+                                            <div class="card-label">东泵变频器故障</div>
+                                            <div class="card-value" id="value_ERROR_Reset">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 西泵数据 -->
+                            <div class="data-group compact-group">
+                                <h3 class="group-title">🔧 西泵数据</h3>
+                                <div class="data-card-grid compact-grid">
+                                    <!-- 西泵变频器数据 -->
+                                    <div class="data-card data-card-lg compact-card">
+                                        <div class="card-icon">📊</div>
+                                        <div class="card-content">
+                                            <div class="card-label">西泵变频器数据</div>
+                                            <div class="card-value" id="value_Emerson_InverterTypeDef2">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 西泵启停状态 -->
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">▶️</div>
+                                        <div class="card-content">
+                                            <div class="card-label">西泵启停状态</div>
+                                            <div class="card-value" id="value_ON_OFF2">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 西侧喷水压力 -->
+                                    <div class="data-card compact-card data-card-pressure">
+                                        <div class="card-content">
+                                            <div class="card-label">洗车平台西侧喷水压力</div>
+                                            <canvas id="pressureChart_Freq2"></canvas>
+                                            <div class="pressure-value" id="pressureValue_Freq2">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 西泵运行时间 -->
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">⏱️</div>
+                                        <div class="card-content">
+                                            <div class="card-label">西泵运行时间</div>
+                                            <div class="card-value" id="value_Run_Time2">-</div>
+                                        </div>
+                                    </div>
+                                    <!-- 西泵变频器故障 -->
+                                    <div class="data-card compact-card">
+                                        <div class="card-icon">⚠️</div>
+                                        <div class="card-content">
+                                            <div class="card-label">西泵变频器故障</div>
+                                            <div class="card-value" id="value_ERROR_Reset2">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 运行次数折线图 -->
+                        <div class="data-group compact-group run-count-group">
+                            <h3 class="group-title">📈 运行次数折线图</h3>
+                            <!-- 每日运行次数折线图 -->
+                            <div class="chart-container">
+                                <h4 class="chart-title">每日运行次数趋势（最近7天）</h4>
+                                <canvas id="dailyRunCountChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 属性设置标签页 -->
+            <div class="tab-content" id="setTab">
+                <div class="panel-header">
+                    <button class="help-btn-header" onclick="showSetHelp()" title="查看说明">?</button>
+                    <button class="refresh-btn" onclick="queryDevicePropertyForSet()" title="刷新属性">🔄</button>
+                </div>
+                
+                <div id="setPropertyList" class="property-list">
+                    <!-- 基础控制 -->
+                    <div class="dashboard-section">
+                        <h3 class="section-title">🎛️ 基础控制</h3>
+                        <div class="property-grid">
+                            <div class="property-card-set" data-identifier="DCF">
+                                <div class="property-card-header">
+                                    <div class="property-icon">🚰</div>
+                                    <h4>加水电磁阀</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('DCF')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="current-value" id="set_current_DCF">-</div>
+                                    <div class="radio-group">
+                                        <label class="radio-option" onclick="updateRadioState('DCF', 'true')">
+                                            <input type="radio" name="DCF" value="true" id="set_input_DCF_true" onchange="updateRadioState('DCF', 'true')">
+                                            <span class="radio-label">开启</span>
+                                        </label>
+                                        <label class="radio-option" onclick="updateRadioState('DCF', 'false')">
+                                            <input type="radio" name="DCF" value="false" id="set_input_DCF_false" onchange="updateRadioState('DCF', 'false')">
+                                            <span class="radio-label">关闭</span>
+                                        </label>
+                                    </div>
+                                    <div class="save-status" id="set_status_DCF"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="DZ_ON">
+                                <div class="property-card-header">
+                                    <div class="property-icon">🚧</div>
+                                    <h4>道闸开关</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('DZ_ON')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="current-value" id="set_current_DZ_ON">-</div>
+                                    <div class="radio-group">
+                                        <label class="radio-option" onclick="updateRadioState('DZ_ON', 'true')">
+                                            <input type="radio" name="DZ_ON" value="true" id="set_input_DZ_ON_true" onchange="updateRadioState('DZ_ON', 'true')">
+                                            <span class="radio-label">打开道闸</span>
+                                        </label>
+                                        <label class="radio-option" onclick="updateRadioState('DZ_ON', 'false')">
+                                            <input type="radio" name="DZ_ON" value="false" id="set_input_DZ_ON_false" onchange="updateRadioState('DZ_ON', 'false')">
+                                            <span class="radio-label">关闭道闸</span>
+                                        </label>
+                                    </div>
+                                    <div class="save-status" id="set_status_DZ_ON"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="DOT_Time">
+                                <div class="property-card-header">
+                                    <div class="property-icon">⏰</div>
+                                    <h4>道闸开门延时</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('DOT_Time')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar" id="set_current_progress_DOT_Time">
+                                            <div class="progress-bar-fill" id="set_current_fill_DOT_Time" style="width: 0%"></div>
+                                        </div>
+                                        <span class="progress-value" id="set_current_DOT_Time">-</span>
+                                    </div>
+                                    <div class="range-hint">数值范围：0-99</div>
+                                    <div class="slider-container">
+                                        <button class="slider-btn slider-btn-decrease" onclick="adjustSliderValue('DOT_Time', -1)" title="减少">−</button>
+                                        <input type="range" class="slider" id="set_input_DOT_Time" min="0" max="99" value="0" oninput="updateSliderValue('DOT_Time', this.value)">
+                                        <button class="slider-btn slider-btn-increase" onclick="adjustSliderValue('DOT_Time', 1)" title="增加">+</button>
+                                        <span class="slider-value" id="set_slider_value_DOT_Time">0</span>
+                                    </div>
+                                    <div class="save-status" id="set_status_DOT_Time"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="Time">
+                                <div class="property-card-header">
+                                    <div class="property-icon">🕐</div>
+                                    <h4>时间戳</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('Time')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="current-value" id="set_current_Time">-</div>
+                                    <input type="datetime-local" class="property-input property-input-datetime" id="set_input_Time">
+                                    <button class="btn-save btn-save-time" onclick="saveTimePropertyDirectly('Time')">💾 保存时间戳</button>
+                                    <div class="save-status" id="set_status_Time"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 东泵控制 -->
+                    <div class="dashboard-section">
+                        <h3 class="section-title">🔧 东泵控制</h3>
+                        <div class="property-grid">
+                            <div class="property-card-set" data-identifier="ON_OFF1">
+                                <div class="property-card-header">
+                                    <div class="property-icon">▶️</div>
+                                    <h4>洗车平台东泵启停状态</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('ON_OFF1')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="current-value" id="set_current_ON_OFF1">-</div>
+                                    <div class="radio-group">
+                                        <label class="radio-option" onclick="updateRadioState('ON_OFF1', 'true')">
+                                            <input type="radio" name="ON_OFF1" value="true" id="set_input_ON_OFF1_true" onchange="updateRadioState('ON_OFF1', 'true')">
+                                            <span class="radio-label">启动水泵</span>
+                                        </label>
+                                        <label class="radio-option" onclick="updateRadioState('ON_OFF1', 'false')">
+                                            <input type="radio" name="ON_OFF1" value="false" id="set_input_ON_OFF1_false" onchange="updateRadioState('ON_OFF1', 'false')">
+                                            <span class="radio-label">停止水泵</span>
+                                        </label>
+                                    </div>
+                                    <div class="save-status" id="set_status_ON_OFF1"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="Freq">
+                                <div class="property-card-header">
+                                    <div class="property-icon">💨</div>
+                                    <h4>洗车平台东侧喷水压力</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('Freq')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar" id="set_current_progress_Freq">
+                                            <div class="progress-bar-fill" id="set_current_fill_Freq" style="width: 0%"></div>
+                                        </div>
+                                        <span class="progress-value" id="set_current_Freq">-</span>
+                                    </div>
+                                    <div class="range-hint">数值范围：0-100</div>
+                                    <div class="slider-container">
+                                        <button class="slider-btn slider-btn-decrease" onclick="adjustSliderValue('Freq', -1)" title="减少">−</button>
+                                        <input type="range" class="slider" id="set_input_Freq" min="0" max="100" value="0" oninput="updateSliderValue('Freq', this.value)">
+                                        <button class="slider-btn slider-btn-increase" onclick="adjustSliderValue('Freq', 1)" title="增加">+</button>
+                                        <span class="slider-value" id="set_slider_value_Freq">0</span>
+                                    </div>
+                                    <div class="save-status" id="set_status_Freq"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="Run_Time">
+                                <div class="property-card-header">
+                                    <div class="property-icon">⏱️</div>
+                                    <h4>洗车平台东泵运行时间</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('Run_Time')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar" id="set_current_progress_Run_Time">
+                                            <div class="progress-bar-fill" id="set_current_fill_Run_Time" style="width: 0%"></div>
+                                        </div>
+                                        <span class="progress-value" id="set_current_Run_Time">-</span>
+                                    </div>
+                                    <div class="range-hint">数值范围：0-99</div>
+                                    <div class="slider-container">
+                                        <button class="slider-btn slider-btn-decrease" onclick="adjustSliderValue('Run_Time', -1)" title="减少">−</button>
+                                        <input type="range" class="slider" id="set_input_Run_Time" min="0" max="99" value="0" oninput="updateSliderValue('Run_Time', this.value)">
+                                        <button class="slider-btn slider-btn-increase" onclick="adjustSliderValue('Run_Time', 1)" title="增加">+</button>
+                                        <span class="slider-value" id="set_slider_value_Run_Time">0</span>
+                                    </div>
+                                    <div class="save-status" id="set_status_Run_Time"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="ERROR_Reset">
+                                <div class="property-card-header">
+                                    <div class="property-icon">⚠️</div>
+                                    <h4>故障复位</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('ERROR_Reset')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="current-value" id="set_current_ERROR_Reset">-</div>
+                                    <button class="btn-reset" onclick="triggerFaultReset('ERROR_Reset')">故障复位</button>
+                                    <div class="save-status" id="set_status_ERROR_Reset"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 西泵控制 -->
+                    <div class="dashboard-section">
+                        <h3 class="section-title">🔧 西泵控制</h3>
+                        <div class="property-grid">
+                            <div class="property-card-set" data-identifier="ON_OFF2">
+                                <div class="property-card-header">
+                                    <div class="property-icon">▶️</div>
+                                    <h4>洗车平台西泵启停状态</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('ON_OFF2')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="current-value" id="set_current_ON_OFF2">-</div>
+                                    <div class="radio-group">
+                                        <label class="radio-option" onclick="updateRadioState('ON_OFF2', 'true')">
+                                            <input type="radio" name="ON_OFF2" value="true" id="set_input_ON_OFF2_true" onchange="updateRadioState('ON_OFF2', 'true')">
+                                            <span class="radio-label">启动水泵</span>
+                                        </label>
+                                        <label class="radio-option" onclick="updateRadioState('ON_OFF2', 'false')">
+                                            <input type="radio" name="ON_OFF2" value="false" id="set_input_ON_OFF2_false" onchange="updateRadioState('ON_OFF2', 'false')">
+                                            <span class="radio-label">停止水泵</span>
+                                        </label>
+                                    </div>
+                                    <div class="save-status" id="set_status_ON_OFF2"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="Freq2">
+                                <div class="property-card-header">
+                                    <div class="property-icon">💨</div>
+                                    <h4>洗车平台西侧喷水压力</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('Freq2')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar" id="set_current_progress_Freq2">
+                                            <div class="progress-bar-fill" id="set_current_fill_Freq2" style="width: 0%"></div>
+                                        </div>
+                                        <span class="progress-value" id="set_current_Freq2">-</span>
+                                    </div>
+                                    <div class="range-hint">数值范围：0-100</div>
+                                    <div class="slider-container">
+                                        <button class="slider-btn slider-btn-decrease" onclick="adjustSliderValue('Freq2', -1)" title="减少">−</button>
+                                        <input type="range" class="slider" id="set_input_Freq2" min="0" max="100" value="0" oninput="updateSliderValue('Freq2', this.value)">
+                                        <button class="slider-btn slider-btn-increase" onclick="adjustSliderValue('Freq2', 1)" title="增加">+</button>
+                                        <span class="slider-value" id="set_slider_value_Freq2">0</span>
+                                    </div>
+                                    <div class="save-status" id="set_status_Freq2"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="Run_Time2">
+                                <div class="property-card-header">
+                                    <div class="property-icon">⏱️</div>
+                                    <h4>洗车平台西泵运行时间</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('Run_Time2')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar" id="set_current_progress_Run_Time2">
+                                            <div class="progress-bar-fill" id="set_current_fill_Run_Time2" style="width: 0%"></div>
+                                        </div>
+                                        <span class="progress-value" id="set_current_Run_Time2">-</span>
+                                    </div>
+                                    <div class="range-hint">数值范围：0-99</div>
+                                    <div class="slider-container">
+                                        <button class="slider-btn slider-btn-decrease" onclick="adjustSliderValue('Run_Time2', -1)" title="减少">−</button>
+                                        <input type="range" class="slider" id="set_input_Run_Time2" min="0" max="99" value="0" oninput="updateSliderValue('Run_Time2', this.value)">
+                                        <button class="slider-btn slider-btn-increase" onclick="adjustSliderValue('Run_Time2', 1)" title="增加">+</button>
+                                        <span class="slider-value" id="set_slider_value_Run_Time2">0</span>
+                                    </div>
+                                    <div class="save-status" id="set_status_Run_Time2"></div>
+                                </div>
+                            </div>
+                            <div class="property-card-set" data-identifier="ERROR_Reset2">
+                                <div class="property-card-header">
+                                    <div class="property-icon">⚠️</div>
+                                    <h4>故障复位</h4>
+                                    <button class="help-btn" onclick="showPropertyHelp('ERROR_Reset2')" title="查看使用方法">?</button>
+                                </div>
+                                <div class="property-card-body">
+                                    <div class="current-value-label">当前值：</div>
+                                    <div class="current-value" id="set_current_ERROR_Reset2">-</div>
+                                    <button class="btn-reset" onclick="triggerFaultReset('ERROR_Reset2')">故障复位</button>
+                                    <div class="save-status" id="set_status_ERROR_Reset2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                        <!-- 批量保存 -->
+                        <div class="save-all-section">
+                            <button class="btn btn-save-all" onclick="saveAllProperties()">💾 保存全部设置</button>
+                            <div class="save-all-status" id="saveAllStatus"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 属性帮助模态框 -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📖 使用方法</h3>
+                <span class="close" onclick="closeHelpModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="help-content">
+                    <div class="help-property-name" id="helpPropertyName"></div>
+                    <div class="help-text-editor">
+                        <textarea id="helpTextContent" placeholder="在这里输入使用方法说明...&#10;&#10;例如：&#10;1. 选择开启或关闭状态&#10;2. 点击保存按钮&#10;3. 等待设备响应"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeHelpModal()">关闭</button>
+                <button class="btn-primary" onclick="saveHelpContent()">保存说明</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 界面说明模态框 -->
+    <div id="infoHelpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>ℹ️ 说明</h3>
+                <span class="close" onclick="closeInfoHelpModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="help-content">
+                    <div class="help-text-display" id="infoHelpText">
+                        设备每一分钟上报一次数据，与实际有一分钟的延迟。
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeInfoHelpModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 属性设置界面说明模态框 -->
+    <div id="setHelpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>ℹ️ 说明</h3>
+                <span class="close" onclick="closeSetHelpModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="help-content">
+                    <div class="help-text-display" id="setHelpText">
+                        设置设备的属性，设备接受到后立即执行。
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeSetHelpModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置属性模态框 -->
+    <div id="setPropertyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚙️ 设置设备属性</h3>
+                <span class="close" onclick="closeSetPropertyModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="property-info">
+                    <div class="property-info-item">
+                        <strong>功能点名称：</strong><span id="modalPropertyName">-</span>
+                    </div>
+                    <div class="property-info-item">
+                        <strong>标识符：</strong><code id="modalPropertyIdentifier">-</code>
+                    </div>
+                    <div class="property-info-item">
+                        <strong>数据类型：</strong><span id="modalPropertyDataType">-</span>
+                    </div>
+                    <div class="property-info-item">
+                        <strong>当前值：</strong><span id="modalPropertyCurrentValue">-</span>
+                    </div>
+                </div>
+                <div class="value-input-group">
+                    <label for="modalPropertyValue">设置值 <span style="color:#f44336;">*</span></label>
+                    <input type="text" id="modalPropertyValue" placeholder="请输入属性值">
+                    <textarea id="modalPropertyValueJson" placeholder='请输入JSON格式的值，例如：{"a": 1, "b": true}' style="display: none;"></textarea>
+                    <div class="value-hint" id="modalValueHint"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeSetPropertyModal()">取消</button>
+                <button class="btn-primary" id="confirmSetBtn" onclick="confirmSetProperty()">确认设置</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
